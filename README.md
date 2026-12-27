@@ -87,19 +87,6 @@ uv run rpa ask "How do LongMemEval and LoCoMo differ in the way they evaluate ag
 
 [The guide](docs/GUIDE.md) covers Docker, the Docling reader, and using your own papers.
 
-### What each version can do
-
-| | Written answers | Searches arXiv | Search method |
-| --- | :---: | :---: | --- |
-| [Live demo](https://citefold.vercel.app/), no key | No | No | Keywords |
-| Live demo, with your key | Yes | No | Keywords |
-| On your machine, no key | No | No | Meaning and keywords |
-| On your machine, with a key | Yes | Yes | Meaning and keywords |
-
-The agent described below runs in the full version, on your machine or your server. The live demo makes one search and,
-if a model is connected and passages match, requests a cited answer. Missing or invalid citations trigger one more model call, which can use additional tokens. If that fails, the demo shows the source passages. With no matches, it skips the model.
-The demo rejects missing or out-of-range citation numbers, but it cannot establish that a passage supports the model's claim.
-
 ## How it works
 
 ```mermaid
