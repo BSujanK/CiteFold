@@ -7,7 +7,7 @@ import { moving } from "./motion";
 const MODES: { value: Mode; label: string; note: string }[] = [
   { value: "auto", label: "Auto", note: import.meta.env.VITE_HOSTED === "true" ? "Search more passages for comparisons and longer questions" : "Easy questions get one search, harder ones the full search" },
   { value: "rag", label: "One quick search", note: "Fastest and cheapest. Good for a single fact" },
-  { value: "agent", label: "Full search", note: import.meta.env.VITE_HOSTED === "true" ? "Check up to ten passages across the library" : "Up to five lookups, including new papers on arXiv" },
+  { value: "agent", label: "Full search", note: import.meta.env.VITE_HOSTED === "true" ? "Check up to twelve passages across the library" : "Up to five lookups, including new papers on arXiv" },
 ];
 
 interface Props {

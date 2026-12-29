@@ -6,6 +6,7 @@ import { type Point, path, street } from "./route";
 import { type Stop, plural, shortName } from "./run";
 
 interface Props {
+  searching: boolean;
   papers: Paper[]; visitors: Paper[]; stops: Stop[]; citations: Citation[]; live: Step | null; focus: string | null;
   onPage: (paper: string, page: number) => void; onName: (paper: Paper) => void;
 }
@@ -13,7 +14,7 @@ interface Props {
 const TOP = 14;
 
 /** Every page of every paper, one cell each, with the route the assistant took through them. */
-export function PaperMap({ papers, visitors, stops, citations, live, focus, onPage, onName }: Props) {
+export function PaperMap({ papers, visitors, stops, citations, searching, live, focus, onPage, onName }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState<{ paper: Paper; page: number; x: number; y: number } | null>(null);
@@ -60,7 +61,7 @@ export function PaperMap({ papers, visitors, stops, citations, live, focus, onPa
   }
 
   return (
-    <div className="map" ref={box} data-searching={live?.name === "search_index" || undefined}>
+    <div className="map" ref={box} data-searching={searching || undefined}>
       {size.w > 0 && (
         <div className="map-sheet" style={{ height }} onPointerMove={e => setHover(under(e))} onPointerLeave={() => setHover(null)}
           onClick={e => { const u = under(e); if (u) onPage(u.paper.paper_id, u.page); }}>
@@ -77,10 +78,10 @@ export function PaperMap({ papers, visitors, stops, citations, live, focus, onPa
           {visitors.length > 0 && <motion.p className="map-group" style={{ top: top(home.length) - 24 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fading}>Found on arXiv</motion.p>}
           <svg width={size.w} height={height} aria-hidden="true">
             {rows.map((p, r) => (
-              <g key={p.paper_id} className={reading === p.paper_id ? "row reading" : "row"} style={{animationDelay:`${r*9}ms`}} transform={`translate(${label} ${top(r) + (rowH - cellH) / 2})`}>
+              <g key={p.paper_id} className="row" style={{animationDelay:`${r*9}ms`}} transform={`translate(${label} ${top(r) + (rowH - cellH) / 2})`}>
                 {Array.from({ length: Math.max(p.pages, 1) }, (_, i) => {
                   const id = `${p.paper_id}/${i + 1}`;
-                  return <rect key={i} x={i * pitch} width={pitch - gap} height={cellH} rx={Math.min(2, pitch / 5)} style={{ animationDelay: `${(i + r * 0.6) * 9}ms` }}
+                  return <rect key={i} x={i * pitch} width={pitch - gap} height={cellH} rx={Math.min(2, pitch / 5)} style={{ animationDelay: `${i * 30 + r * 18}ms` }}
                     className={!p.pages ? "cell unopened" : quoted.has(id) ? "cell quoted" : seen.has(id) ? "cell seen" : "cell"}
                     data-focus={focus === id || (hover?.paper === p && hover.page === i + 1) || undefined} />;
                 })}

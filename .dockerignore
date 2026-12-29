@@ -4,6 +4,5 @@
 !README.md
 !src
 !corpus
-!evals
-evals/results
+!evals/*.yaml
 **/__pycache__

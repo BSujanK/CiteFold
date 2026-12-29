@@ -102,7 +102,7 @@ function Example({locked,search,disabled,catalog}:Pick<LandingProps,"catalog"|"l
         {locked?<div className="locked-demo"><button onClick={()=>search()}>Unlock PDF previews →</button></div>:
           target?<Evidence key={item.paper} item={target} open={()=>search(target)}/>:
           <div className="map-frame" data-lenis-prevent>
-            <PaperMap papers={catalog} visitors={[]} stops={stops(run.steps)} citations={run.result?.answer.citations??[]} live={run.live} focus={null}
+            <PaperMap papers={catalog} visitors={[]} stops={stops(run.steps)} citations={run.result?.answer.citations??[]} searching={run.phase === "running"} live={run.live} focus={null}
               onPage={(paper,page)=>search({name:name(paper),paper,page,quote:""})}
               onName={p=>write("What does "+shortName(p)+" say about ")}/>
           </div>}

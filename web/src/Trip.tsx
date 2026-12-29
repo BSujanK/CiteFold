@@ -29,7 +29,12 @@ export function Trip({ run, name, onStop, onRetry, onCite, onHover, open }: Prop
 
       <div className="progress">
         {running ? (
-          <><p className="shimmer" role="status">{title}</p><Clock since={run.began} /><button type="button" className="quiet" onClick={onStop}>Stop</button></>
+          <>
+            <span className="search-wave" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+            <p className="shimmer" role="status">{title}</p>
+            <Clock since={run.began} />
+            <button type="button" className="quiet" onClick={onStop}>Stop</button>
+          </>
         ) : result ? (
           <button type="button" className="recap" aria-expanded={shown} onClick={() => setShown(!shown)}>
             <span>{plural(result.tool_calls, "lookup")}</span><span>{result.seconds.toFixed(1)} s</span><span>{plural(tokens(result), "token")}</span>{import.meta.env.VITE_HOSTED !== "true" && <span>${result.usage.cost_usd.toFixed(4)}</span>}
@@ -73,10 +78,22 @@ export function Trip({ run, name, onStop, onRetry, onCite, onHover, open }: Prop
               <ol>
                 {cites.map((c, i) => (
                   <li key={`${c.n}-${i}`}>
-                    <Quote c={c} name={name} delay={0.5 + i * 0.12} open={open === c} onCite={onCite} onHover={onHover} />
+                    <Quote c={c} name={name} open={open === c} onCite={onCite} onHover={onHover} />
                   </li>
                 ))}
               </ol>
+              {result.answer.additional?.length ? (
+                <details>
+                  <summary>More matching passages ({result.answer.additional.length})</summary>
+                  <ol>
+                    {result.answer.additional.map(c => (
+                      <li key={c.evidence_id}>
+                        <Quote c={c} name={name} open={open === c} onCite={onCite} onHover={onHover} />
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              ) : null}
             </motion.section>
           )}
         </>
@@ -86,12 +103,12 @@ export function Trip({ run, name, onStop, onRetry, onCite, onHover, open }: Prop
 }
 
 /** Opens the page it is on. A quote from an abstract has no page here, so it opens arXiv's. */
-function Quote({ c, name, delay, open, onCite, onHover }: { c: Citation; name: (id: string) => string; delay: number; open: boolean } & Pick<Props, "onCite" | "onHover">) {
+function Quote({ c, name, open, onCite, onHover }: { c: Citation; name: (id: string) => string; open: boolean } & Pick<Props, "onCite" | "onHover">) {
   const look = c.verified ? "quote" : "quote bad";
   const words = (
     <>
       <b>{c.n}</b>
-      <span className="words"><q style={{ animationDelay: `${delay}s` }}>{c.quote}</q></span>
+      <span className="words"><q>{c.quote}</q></span>
       {!c.verified && <em>These words were not found in the paper.</em>}
       {c.warning && <em>{c.warning}</em>}
       <small>{name(c.paper_id) || "Unknown paper"}{c.page > 0 ? `${c.section && `, ${c.section.split(" > ").pop()}`}, page ${c.page}` : c.url && ", abstract on arXiv"}</small>

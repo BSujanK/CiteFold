@@ -130,7 +130,7 @@ export function Login(){
           {busy&&!opening?"Connecting…":locked?"Continue":"Connect "+names[choice]}<ArrowRight/>
         </button>}
         {!locked&&enabled&&<>
-          <p className="privacy" id="key-info">Citefold holds your key in memory until sign-out or expiry. {names[choice]} receives questions and excerpts. Charges may apply.</p>
+          <p className="privacy" id="key-info">Citefold holds your key in memory until sign-out or expiry. {names[choice]} receives questions and excerpts. Auto and full searches may send terms to arXiv. Charges may apply.</p>
           <div className="divider">or</div>
         </>}
         {!locked&&<button className={enabled?"offline":"primary"} type="button" disabled={busy||!ready} onClick={()=>void enter("local")}>

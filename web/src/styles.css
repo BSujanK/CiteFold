@@ -106,6 +106,28 @@ svg { display: block; }
 .progress .shimmer { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: transparent; background: linear-gradient(90deg, var(--ink-2) 40%, var(--ink) 50%, var(--ink-2) 60%) 100% 0 / 250% 100%; background-clip: text; -webkit-background-clip: text; animation: shimmer 1.8s linear infinite; }
 @keyframes shimmer { to { background-position: -50% 0; } }
 .clock { font-variant-numeric: tabular-nums; }
+.progress .search-wave {
+  display: flex;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 20px;
+}
+.search-wave i { width: 3px; height: 10px; background: var(--mark); border-radius: 2px; }
+.search-wave i:nth-child(odd) { height: 16px; }
+.search-wave i:first-child, .search-wave i:last-child { height: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .search-wave i { animation: search-wave 1.2s ease-in-out infinite; }
+  .search-wave i:nth-child(2) { animation-delay: -1.08s; }
+  .search-wave i:nth-child(3) { animation-delay: -.96s; }
+  .search-wave i:nth-child(4) { animation-delay: -.84s; }
+  .search-wave i:nth-child(5) { animation-delay: -.72s; }
+}
+@keyframes search-wave {
+  0%, 100% { transform: scaleY(.42); opacity: .55; }
+  45% { transform: scaleY(1.2); opacity: 1; }
+}
 .recap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; min-height: 44px; font-variant-numeric: tabular-nums; }
 .recap:hover { color: var(--ink); }
 .quiet { flex: none; height: 40px; padding: 0 18px; border-radius: 20px; background: var(--fill); color: var(--ink); font-size: 15px; font-weight: 600; transition: background 0.2s linear; }
@@ -152,8 +174,7 @@ div.notice .quiet { background: var(--bg); }
 .quote { color: var(--ink); text-decoration: none; position: relative; display: block; width: 100%; padding: 18px 0 18px 40px; border-bottom: 1px solid var(--line); }
 .quote > b { position: absolute; left: 4px; top: 21px; font-size: 15px; }
 .quote .words { display: block; font: 440 clamp(18px, 1.5vw, 21px)/1.5 var(--paper); }
-.quote q { quotes: none; color: var(--ink); padding: 2px 0; background: linear-gradient(var(--mark), var(--mark)) 0 0 / 0% 100% no-repeat; box-decoration-break: clone; -webkit-box-decoration-break: clone; animation: highlight 0.9s var(--enter) forwards; }
-@keyframes highlight { to { background-size: 100% 100%; color: #fff; } }
+.quote q { quotes: none; color: var(--ink); padding: 2px 0; }
 .quote.bad q { animation: none; color: var(--ink); text-decoration: underline wavy var(--bad) 1px; text-underline-offset: 5px; }
 .quote small { display: block; margin-top: 8px; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
 .quote em { display: block; margin-top: 6px; font-style: normal; font-size: 15px; color: var(--bad); }
@@ -176,10 +197,15 @@ div.notice .quiet { background: var(--bg); }
 .cell.quoted { fill: var(--mark); stroke: #000; stroke-width: 1.25; }
 .cell.unopened { fill: none; stroke-dasharray: 2 2; }
 .cell[data-focus] { stroke: var(--live); stroke-width: 3; }
-.map[data-searching] .cell { animation: scan 1.6s linear infinite; }
-@keyframes scan { 0%, 55%, 100% { fill: var(--page); } 20% { fill: var(--live); } }
-.map[data-searching] .cell.seen { animation: none; }
-.row.reading .cell { animation: scan 1.2s linear infinite; }
+@media (prefers-reduced-motion: no-preference) {
+  .map[data-searching] .cell:not(.seen, .quoted, .unopened) {
+    animation: scan 1.6s ease-in-out infinite;
+  }
+  @keyframes scan {
+    0%, 40%, 100% { fill: var(--page); }
+    14% { fill: var(--live); }
+  }
+}
 .route-under, .route { fill: none; stroke-linejoin: round; }
 .route-under { stroke: var(--fill); stroke-width: 7; }
 .route { stroke: var(--ink); stroke-width: 3; }

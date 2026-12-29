@@ -11,3 +11,7 @@ dist/
 /runs/
 /eval_runs/
 node_modules/
+/evals/results/
+.vercel/
+.env.*
+!.env.example

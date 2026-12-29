@@ -1,3 +1,4 @@
+import { focusResult } from "./focusQuote";
 import { accessKey, connection } from "./store";
 
 export type Mode = "auto" | "rag" | "agent";
@@ -11,12 +12,12 @@ export interface Step {
   output: { passages?: Hit[]; message?: string; verdict?: string; reason?: string; route?: string; verified?: number; citations?: number; tool_calls?: { name: string }[] };
 }
 export interface Citation {
-  n: number; evidence_id: string; quote: string; verified: boolean; warning: string;
+  n: number; evidence_id: string; focus?: string; quote: string; verified: boolean; warning: string;
   paper_id: string; title: string; section: string; page: number; url: string;
 }
 export interface Result {
   run_id: string; question: string; mode: string; tool_calls: number; seconds: number; route: string;
-  answer: { status: Status; text: string; citations: Citation[] };
+  answer: { status: Status; text: string; citations: Citation[]; additional?: Citation[] };
   usage: { input_tokens: number; output_tokens: number; cache_read_tokens: number; cache_write_tokens: number; cost_usd: number };
 }
 export interface PageView { page: number; pages: number; width: number; height: number; image: string; marks: [number, number, number, number][] }
@@ -91,12 +92,13 @@ export const disconnect = async () => {
 };
 export const getPapers = () => json<Paper[]>("v1/papers");
 export const getPaper = (id: string) => json<Paper>(`v1/papers/${id}`);
+function focusedReplay(run: Replay): Replay { return run.result ? { ...run, result: focusResult(run.result) } : run; }
 type Replay = { question: string; steps: Step[]; result: Result | null; error: string };
 export async function getRun(id: string): Promise<Replay> {
-  if (!hosted) return json<Replay>(`v1/runs/${id}`);
+  if (!hosted) { const run = await json<Replay>(`v1/runs/${id}`); return focusedReplay(run); }
   const item = JSON.parse(sessionStorage.getItem("rpa-history") ?? "[]").find((x:{id:string})=>x.id===id);
   if (!item?.replay) throw new Error("History unavailable");
-  return item.replay;
+  return focusedReplay(item.replay);
 }
 let counts: Promise<Record<string, number>> | undefined;
 export async function getPage(paper: string, page: number, quote: string, signal: AbortSignal): Promise<PageView> {
@@ -161,7 +163,7 @@ export async function* ask(question: string, mode: Mode, options:Pick<RequestIni
       const body = JSON.parse(data);
       if (kind === "open") yield { type: "open", id: body.id };
       else if (kind === "start" || kind === "step") yield { type: kind, step: body };
-      else if (kind === "result") { finished = true; yield { type: "result", result: body }; }
+      else if (kind === "result") { finished = true; yield { type: "result", result: focusResult(body) }; }
       else if (kind === "stopped") { finished = true; yield { type: "stopped" }; }
       else if (kind === "error") { finished = true; yield { type: "error", detail: sentence(body.detail) }; }
     }

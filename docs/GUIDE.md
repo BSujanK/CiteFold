@@ -6,7 +6,8 @@ Run commands from the repository root. The Python package and command-line tool 
 
 ## Results so far
 
-The [recorded Gemini evaluation](../evals/results/2026-12-24-gemini-3.5-flash-lite/) contains 90 answers.
+The [archived Gemini evaluation](https://github.com/BSujanK/CiteFold/tree/afb273e19cc501a0ae798781599382d527a7b2a7/evals/results/2026-12-24-gemini-3.5-flash-lite) contains 90 answers.
+Restore it in a full clone with `git restore --source=afb273e19cc501a0ae798781599382d527a7b2a7 --worktree -- evals/results/2026-12-24-gemini-3.5-flash-lite` if the output folder is absent.
 Each of the 30 questions has an agent, plain RAG and closed-book response. The repository does not include
 blind scores for these answers, so the results do not establish whether the agent improves accuracy.
 See [evaluation](#evaluation) for the scoring procedure.

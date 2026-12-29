@@ -1,4 +1,8 @@
-fastapi
-httpx
-pypdfium2
-pillow
+fastapi==0.168.4
+httpx==0.29.0
+pypdfium2==5.16.0
+pillow==13.0.0
+defusedxml==0.7.1
+onnxruntime==1.32.0
+numpy==2.5.5
+tokenizers==0.23.3

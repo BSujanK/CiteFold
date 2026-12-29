@@ -31,3 +31,20 @@ for name in ("requirements.txt", "vercel.json"):
 (base / "api").mkdir(exist_ok=True)
 shutil.copyfile(Path(__file__).with_name("index.py"), base / "api/index.py")
 (base / ".vercelignore").write_text(".env*\n.git*\n__pycache__\n")
+
+shutil.copyfile("src/rpa/passages.py", base / "passages.py")
+shutil.copyfile(Path(__file__).with_name("ranking.py"), base / "ranking.py")
+
+(base / "sources").mkdir(exist_ok=True)
+(base / "sources/__init__.py").touch()
+for module in ("arxiv.py", "models.py"):
+    shutil.copyfile(Path("src/rpa") / module, base / "sources" / module)
+
+shutil.copyfile(Path(__file__).with_name("dense.py"), base / "dense.py")
+
+shutil.copyfile(Path(__file__).with_name("contextual.py"), base / "contextual.py")
+
+if __name__ == "__main__":
+    from frontend import build_hosted
+
+    build_hosted()

@@ -197,7 +197,7 @@ export function App({provider, model, onExit, initialSearch, initialPage, initia
 
         <aside className="ground" data-page={!!target || undefined}>
           <div className="map-frame" inert={!!target}>
-            <PaperMap papers={papers} visitors={visitors} stops={route} citations={cites} live={run?.live ?? null} focus={pointed ? `${pointed.paper_id}/${pointed.page}` : null}
+            <PaperMap papers={papers} visitors={visitors} stops={route} citations={cites} searching={run?.phase === "running"} live={run?.live ?? null} focus={pointed ? `${pointed.paper_id}/${pointed.page}` : null}
               onPage={(p, n) => show(p, n)} onName={mention} />
             <Legend papers={papers} asked={route.length > 0} quoted={cites.some(c => c.verified)} />
           </div>

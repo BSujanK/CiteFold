@@ -91,13 +91,12 @@ uv run rpa ask "How do LongMemEval and LoCoMo differ in the way they evaluate ag
 
 | | Written answers | Searches arXiv | Search method |
 | --- | :---: | :---: | --- |
-| [Live demo](https://citefold.vercel.app/), no key | No | No | Keywords |
-| Live demo, with your key | Yes | No | Keywords |
+| [Live demo](https://citefold.vercel.app/), no key | No | No | Keywords and BGE question embeddings |
+| Live demo, with your key | Yes | Abstracts on a miss | Keywords and BGE question embeddings |
 | On your machine, no key | No | No | Meaning and keywords |
 | On your machine, with a key | Yes | Yes | Meaning and keywords |
 
-The agent described below runs in the full version, on your machine or your server. The live demo makes one search and,
-if a model is connected and passages match, requests a cited answer. Missing or invalid citations trigger one more model call, which can use additional tokens. If that fails, the demo shows the source passages. With no matches, it skips the model.
+The agent described below runs in the full version, on your machine or your server. The live demo ranks overlapping PDF passages. With a connected model, Auto and Full can send search terms to arXiv when an unscoped search finds no local passages. Explicit quotes and named library papers stay scoped. External results are labeled as abstracts. When evidence is available, the demo requests a cited answer. Missing or invalid citations trigger one more model call, which can use additional tokens. If that fails, the demo shows the source passages. With no matches, it skips the model.
 The demo rejects missing or out-of-range citation numbers, but it cannot establish that a passage supports the model's claim.
 
 ## How it works
@@ -164,7 +163,7 @@ What it does show:
 - Both systems returned ten single-fact answers. One agent comparison was partial. The agent used 3.7 times as many median tokens for single facts and 6.1 times as many for comparisons.
 - For papers outside the index, only the agent can answer, because plain RAG has no way to reach them.
 
-The [questions](evals/questions.yaml), [answers and traces](evals/results/2026-12-24-gemini-3.5-flash-lite/) are in this repository.
+The [questions](evals/questions.yaml) and [archived answers and traces](https://github.com/BSujanK/CiteFold/tree/afb273e19cc501a0ae798781599382d527a7b2a7/evals/results/2026-12-24-gemini-3.5-flash-lite) are available for review.
 [How to score them](docs/GUIDE.md#evaluation).
 
 ### How well does search find things?
@@ -212,7 +211,7 @@ uv run ruff check && uv run ruff format --check && uv run mypy && uv run pytest
 cd web && npm ci && npm test && npm run build
 ```
 
-The second command also rebuilds `src/rpa/static`. Commit it with any change to `web/`.
+The web build regenerates `src/rpa/static`. Commit the generated bundle with frontend changes so the Python package works without Node. See the [hosted build guide](deploy/vercel/README.md) for Vercel and the [retrieval benchmark](evals/README.md) for offline evaluation.
 
 ## Credits
 
