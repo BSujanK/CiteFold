@@ -203,7 +203,7 @@ The second command also rebuilds `src/rpa/static`. Commit it with any change to 
 
 ## Credits
 
-Made by Nishmitha Vijay, B Sujan Kumar, Apeksha Sanjay Hudali and Anjali.
+Made by B Sujan Kumar.
 
 The papers belong to their authors; [see the list](corpus/papers.yaml). The demo shows
 [MemGPT](https://arxiv.org/abs/2310.08560) by Charles Packer and co-authors, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) with highlights added. Thank you to arXiv for use of its open access
