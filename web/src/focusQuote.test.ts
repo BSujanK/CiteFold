@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { focusQuote } from "./focusQuote";
+import { focusQuote, focusResult } from "./focusQuote";
 
 test("returns only the sentence that explains the requested mechanism", () => {
   const sentence = "A memory hierarchy lets the processor manage its own memory.";
@@ -16,4 +16,16 @@ test("preserves verbatim matches and bounds long PDF text without punctuation", 
 
 test("uses the cited claim to disambiguate two sentences", () => {
   expect(focusQuote("Memory supports planning. Memory supports retrieval.", "Memory?", "The system supports retrieval.")).toBe("Memory supports retrieval.");
+});
+
+test("keeps surrounding evidence on first display and replay without changing the PDF target", () => {
+  const focus = "The method improved accuracy.";
+  const quote = focus + " The effect was limited to small samples.";
+  const result = {
+    question: "What improved?",
+    answer: { text: "Accuracy [1].", citations: [{ n: 1, focus, quote, verified: true }] },
+  } as import("./api").Result;
+  const shown = focusResult(result);
+  expect(shown.answer.citations[0]).toMatchObject({ quote: focus, context: quote });
+  expect(focusResult(shown)).toEqual(shown);
 });

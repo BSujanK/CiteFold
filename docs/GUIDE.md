@@ -234,7 +234,7 @@ not need Node. After changing it, build it and commit both. `npm run dev` works 
 cd web && npm ci && npm test && npm run build
 ```
 
-The tests use simulated provider responses. The gold-quote check skips if the evaluation papers are missing. [`docs/PLAN.md`](PLAN.md) records the design and why it was chosen.
+The tests use simulated provider responses. The gold-quote check skips if the evaluation papers are missing. See the [retrieval study](RETRIEVAL.md) for the search methods and results.
 
 ## Data and terms
 

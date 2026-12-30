@@ -45,9 +45,13 @@ export function focusResult(result: Result) {
   const claims = answer.text.split(/(?<=[.!?])\s+(?!\[)|\n/);
   const focus = (c: Citation) => {
     if (!c.verified) return c;
-    if (c.focus && c.quote.includes(c.focus)) return { ...c, quote: c.focus };
+    if (c.context && c.context.includes(c.quote)) return c;
     const claim = claims.filter(s => s.includes("[" + c.n + "]")).join(" ").replace(/\[\d+\]/g, "");
-    return { ...c, quote: focusQuote(c.quote, question, claim, c.title) };
+    const quote = c.focus && c.quote.includes(c.focus)
+      ? c.focus
+      : focusQuote(c.quote, question, claim, c.title);
+    if (!quote || quote === c.quote || !c.quote.includes(quote)) return c;
+    return { ...c, quote, context: c.quote };
   };
   return { ...result, answer: { ...answer, citations: answer.citations.map(focus), additional: answer.additional?.map(focus) } };
 }

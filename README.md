@@ -1,227 +1,109 @@
 <div align="center">
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-  <img src="docs/assets/logo-light.svg" alt="CiteFold" width="330">
-</picture>
+  <a href="https://citefold.vercel.app/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+      <img src="docs/assets/logo-light.svg" width="320" alt="CiteFold">
+    </picture>
+  </a>
 
 ### Ask a paper. Get the page.
 
-Ask a question about research papers. CiteFold decides where to look, answers with quotes,<br>
-and marks each quote on the original PDF page.
+Search research papers, compare findings, and check each quote against the original PDF.
 
-[![CI](https://github.com/BSujanK/CiteFold/actions/workflows/ci.yml/badge.svg)](https://github.com/BSujanK/CiteFold/actions/workflows/ci.yml)
-[![Python 3.12 | 3.13](https://img.shields.io/badge/python-3.12%20%7C%203.13-3776ab?logo=python&logoColor=white)](pyproject.toml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-ff5924)](LICENSE)
-[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
-[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+**[Try CiteFold](https://citefold.vercel.app/)** &nbsp; · &nbsp; [Run locally](#run-locally) &nbsp; · &nbsp; [Reproduce the results](#reproduce-the-results) &nbsp; · &nbsp; [Guide](docs/GUIDE.md)
 
-**[Try it live](https://citefold.vercel.app/)** &nbsp;·&nbsp;
-[Quick start](#quick-start) &nbsp;·&nbsp;
-[How it works](#how-it-works) &nbsp;·&nbsp;
-[Results](#results) &nbsp;·&nbsp;
-[Guide](docs/GUIDE.md)
-
-<a href="https://citefold.vercel.app/#example"><img src="docs/assets/demo.gif" alt="The live demo: asking how MemGPT manages its own memory, then the matching lines highlighted on page 3 of the paper" width="100%"></a>
-
-<sub>The demo on the <a href="https://citefold.vercel.app/#example">live site</a>. No sign-in or key needed to watch it.</sub>
+[![Build and tests](https://github.com/BSujanK/CiteFold/actions/workflows/ci.yml/badge.svg)](https://github.com/BSujanK/CiteFold/actions/workflows/ci.yml)
+[![Python 3.12 and 3.13](https://img.shields.io/badge/Python-3.12%20%7C%203.13-3776ab)](pyproject.toml)
+[![MIT license](https://img.shields.io/badge/License-MIT-ff5924)](LICENSE)
 
 </div>
 
-A citation can look convincing even when the paper says something different. Select a quote in CiteFold to open the
-original page and read the surrounding paragraph. Try asking *Which embedding model did Voyager use for its skill library?*
-The authors name it on [page 6](https://arxiv.org/pdf/2305.16291#page=6).
+[![CiteFold shows the Voyager question beside the matching sentence highlighted on page six](docs/assets/voyager.png)](https://citefold.vercel.app/)
 
-## Highlights
+## Why CiteFold exists
 
-- **Check the evidence.** The full Python server compares model quotes with the retrieved passages. The hosted demo checks citation numbers against its search results.
-- **You see the real page.** Click a quote and the PDF opens with those lines highlighted.
-- **It chooses where to look.** An agent can search the index, read a whole section, or search arXiv for papers you don't
-  have, within limits on steps, time and cost.
-- **It works without an API key.** Local search returns matching passages with page links. Connect Gemini or Groq in the browser for written answers. The self-hosted server and CLI also support Claude.
-- **It is measured against plain RAG.** 30 questions, the same search and the same model for both. [See the results](#results).
-- **Inspect a run.** The full server saves traces with steps, token counts, timing and estimated costs. Hosted history lasts only for the current session.
+You remember a result, but you need the sentence that supports it. A paper title gets you partway there. CiteFold shows the passage, the page, and the surrounding text so you can decide whether the claim holds up.
 
-## Quick start
+Try **Which embedding model did Voyager use for its skill library?** The authors mention three models in one sentence. Open [page 6](https://arxiv.org/pdf/2305.16291#page=6) and you can see which two handled text completion and which one, `text-embedding-ada-002`, handled embeddings.
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/), Python 3.12 or 3.13, and about 5 GB of free disk space for the local setup. No API key.
+## What makes it useful
 
-```bash
+- **Check a quote in place.** Select a citation to open the PDF with the relevant lines highlighted. Expand **Read surrounding text** to see what the authors said before and after it.
+- **Compare findings across papers.** Ask about specific differences, such as how MemGPT and Zep store conversations. Each quote links to its own source.
+- **Choose how you search.** Local search returns passages without an API key. Connect Gemini or Groq for a written answer. Your question and selected excerpts go to that provider, and charges may apply.
+- **Take the evidence with you.** Download a Markdown note with the answer, quotes, and page links.
+
+The [starting library](corpus/papers.yaml) contains **25 papers and 541 pages** on memory in AI agents. You can change the library on your own machine. A quote can be genuine and still be used incorrectly. Check the surrounding argument and any table labels before citing it.
+
+## Run locally
+
+Install [Git](https://git-scm.com/downloads) and [uv](https://docs.astral.sh/uv/getting-started/installation/). Use Python 3.12 or 3.13. The web interface is included.
+
+```sh
 git clone https://github.com/BSujanK/CiteFold.git
 cd CiteFold
-uv sync --locked
+uv sync --locked --python 3.12
 ```
 
-Create a file named `.env` in that folder with these two lines:
+Create a file named `.env` in the project folder with these two lines.
 
 ```dotenv
 RPA_PLAIN_PDF=true
 RPA_LOCAL_ONLY=true
 ```
 
-Download and index the 25 papers. The first run also downloads the embedding model. Run ingestion again if you change the library or PDF reader.
+Download the papers and search model, build the search index, then start the server.
 
-```bash
+```sh
 uv run rpa ingest
-```
-
-Start the app and open [localhost:8000](http://127.0.0.1:8000).
-
-```bash
 uv run rpa serve
 ```
 
-The command-line tool is called `rpa`, short for *research paper assistant*, the project's first name.
+Open [localhost:8000](http://127.0.0.1:8000) and try the Voyager question above. The first setup needs internet access. To change the collection, edit [corpus/papers.yaml](corpus/papers.yaml) and run `uv run rpa ingest` again.
 
-### Turn on written answers
+For written answers, replace `RPA_LOCAL_ONLY=true` with `RPA_DEFAULT_LOCAL=true`, restart the server, and [connect a provider](docs/GUIDE.md#connect-a-provider-in-the-browser). Keep your key out of Git.
 
-In `.env`, replace `RPA_LOCAL_ONLY=true` with `RPA_DEFAULT_LOCAL=true` and restart. The app then lets you sign in with your own
-[Gemini](https://aistudio.google.com/apikey) or [Groq](https://console.groq.com/keys) key. The key is held in the server's memory for
-that session and is not written to disk.
+## Reproduce the results
 
-To use the command line instead, put the key in `.env` as `GEMINI_API_KEY` and ask:
+Use the original library and the settings above. Stop the local server first so the evaluation can open the index. No provider key is required.
 
-```bash
-uv run rpa ask "How do LongMemEval and LoCoMo differ in the way they evaluate agent memory?"
+```sh
+uv run python evals/displayed.py
 ```
 
-[The guide](docs/GUIDE.md) covers Docker, the Docling reader, and using your own papers.
+The [development set](evals/retrieval_dev.yaml) asks about 36 facts twice, once in the paper’s wording and once in plain language. The local reader showed the target text in a verified short quote for **41 of 72 searches**. We used these questions to improve search.
 
-### What each version can do
+The [separate evaluation](evals/questions.yaml) asks for ten individual facts and ten comparisons. A comparison counts only when **every required quote** appears in the correct paper. Ten more questions need papers outside the library and are excluded from these local checks.
 
-| | Written answers | Searches arXiv | Search method |
-| --- | :---: | :---: | --- |
-| [Live demo](https://citefold.vercel.app/), no key | No | No | Keywords and BGE question embeddings |
-| Live demo, with your key | Yes | Abstracts on a miss | Keywords and BGE question embeddings |
-| On your machine, no key | No | No | Meaning and keywords |
-| On your machine, with a key | Yes | Yes | Meaning and keywords |
+| Reader | Single facts | Complete comparisons |
+|---|---:|---:|
+| Local, short quotes | 7/10 | 1/10 |
+| Local, including surrounding text | 9/10 | 3/10 |
+| Hosted build, selected sentences | 7/10 | 3/10 |
+| Hosted build, including surrounding text | 10/10 | 10/10 |
 
-The agent described below runs in the full version, on your machine or your server. The live demo ranks overlapping PDF passages. With a connected model, Auto and Full can send search terms to arXiv when an unscoped search finds no local passages. Explicit quotes and named library papers stay scoped. External results are labeled as abstracts. When evidence is available, the demo requests a cited answer. Missing or invalid citations trigger one more model call, which can use additional tokens. If that fails, the demo shows the source passages. With no matches, it skips the model.
-The demo rejects missing or out-of-range citation numbers, but it cannot establish that a passage supports the model's claim.
+The last row means the required words were available to inspect. The shorter selections still miss evidence. These checks measure text matches, not whether a generated answer is correct.
 
-## How it works
+To repeat the hosted results, [build the hosted reader](deploy/vercel/README.md), then run `uv run python evals/hosted_evidence.py`. It tests the staged API on your machine with the full search budget. [See the measurement details](docs/RETRIEVAL.md#what-readers-actually-see).
 
-```mermaid
-flowchart LR
-    Q([Question]) --> R{Router}
-    R -->|easy| P[Plain RAG<br/>one search, one answer]
-    R -->|hard| A[Agent]
-    P -->|not found| A
-    A <--> T1[Search the index]
-    A <--> T2[Read a section]
-    A <--> T3[Search arXiv]
-    P --> V[Check every quote<br/>against its source]
-    A --> V
-    V --> O([Answer, with<br/>highlighted pages])
+## Development
+
+```sh
+uv run pytest
+uv run ruff check
+uv run ruff format --check
+uv run mypy
 ```
 
-1. **Reading.** [Docling](https://github.com/docling-project/docling) turns each PDF into sections, paragraphs and tables. A lighter
-   reader, used in the quick start, takes the text page by page.
-2. **Searching.** [Qdrant](https://github.com/qdrant/qdrant) combines search by meaning with search by keyword.
-3. **Deciding.** The router sends easy questions to plain RAG. The agent, built with [LangGraph](https://github.com/langchain-ai/langgraph),
-   handles the rest. It grades its first results and rewrites a weak search once.
-4. **Checking on the full server.** Code compares each quote with its source. The model gets one chance to fix a bad quote.
+For interface changes, use Node.js 24 and run the following commands. The build updates the web files shipped with Python.
 
-By default the agent stops after 5 tool calls, 240 seconds or $0.75, whichever comes first, and answers from what it has.
-
-| Part | Code |
-| --- | --- |
-| Reading PDFs | [`parsing.py`](src/rpa/parsing.py), [`structure.py`](src/rpa/structure.py), [`plain_pdf.py`](src/rpa/plain_pdf.py) |
-| Search | [`index.py`](src/rpa/index.py), [`embed.py`](src/rpa/embed.py) |
-| Plain RAG, agent and router | [`baseline.py`](src/rpa/baseline.py), [`agent.py`](src/rpa/agent.py), [`router.py`](src/rpa/router.py) |
-| The agent's tools | [`tools.py`](src/rpa/tools.py), [`arxiv.py`](src/rpa/arxiv.py) |
-| Passages without a model | [`local.py`](src/rpa/local.py) |
-| Quote check and page highlights | [`answer.py`](src/rpa/answer.py), [`pages.py`](src/rpa/pages.py) |
-| Models | [`gemini.py`](src/rpa/gemini.py), [`groq.py`](src/rpa/groq.py), [`llm.py`](src/rpa/llm.py) |
-| Server and web page | [`api.py`](src/rpa/api.py), [`web/`](web/src) |
-| Live demo | [`deploy/vercel/`](deploy/vercel) |
-
-The [design record](docs/PLAN.md) gives the reasons behind these choices.
-
-## Results
-
-### Does the agent beat plain RAG?
-
-All 30 test questions ran through both systems on Gemini 3.5 Flash-Lite on 24 December 2026. The figures are medians for
-one question.
-
-| Question type | System | Gave an answer | Time | Tokens | List price |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Single fact | Plain RAG | 10/10 | 2.2 s | 4,171 | $0.0026 |
-| | Agent | 10/10 | 7.6 s | 15,392 | $0.0057 |
-| Comparison | Plain RAG | 10/10 | 6.7 s | 5,361 | $0.0055 |
-| | Agent | 9 complete, 1 partial | 10.4 s | 32,730 | $0.0134 |
-| Needs a new paper | Plain RAG | 0/10 | 2.0 s | 4,062 | $0.0022 |
-| | Agent | 8/10 | 52.6 s | 37,713 | $0.0118 |
-
-> [!IMPORTANT]
-> **Giving an answer is not the same as being right.** The answers have not been scored by hand yet, so this table does not
-> show which system is more accurate.
-
-What it does show:
-
-- Both systems returned ten single-fact answers. One agent comparison was partial. The agent used 3.7 times as many median tokens for single facts and 6.1 times as many for comparisons.
-- For papers outside the index, only the agent can answer, because plain RAG has no way to reach them.
-
-The [questions](evals/questions.yaml) and [archived answers and traces](https://github.com/BSujanK/CiteFold/tree/afb273e19cc501a0ae798781599382d527a7b2a7/evals/results/2026-12-24-gemini-3.5-flash-lite) are available for review.
-[How to score them](docs/GUIDE.md#evaluation).
-
-### How well does search find things?
-
-Each of 36 facts was looked up twice, once in the paper's own words and once in plain language. A lookup counts as found when
-the fact is in the top 8 passages.
-
-| Method | Found | Time |
-| --- | ---: | ---: |
-| By meaning only | 43/72 | 32 ms |
-| By keyword only | 46/72 | 5 ms |
-| **Both combined, used here** | **54/72** | **29 ms** |
-| Both, then reranked | 53/72 | about 800 ms |
-
-The full server defaults to 12 passages. At that cutoff, hybrid search found 59 of 72. [The full study](docs/RETRIEVAL.md) used the Docling index.
-
-## Limitations
-
-- **A real quote can still be used to support a wrong claim.** Read the lines around it before you rely on an answer.
-- **Check numbers from tables against the PDF.** Merged rows are detected and flagged, but a wrong row label is not.
-  [What was found](docs/PARSING_QA.md).
-- **Without a model you get passages, not answers.** Questions that name a paper and a specific term work best. Comparisons are weak.
-- Formulas and text inside figures are not read reliably.
-- arXiv sometimes refuses searches from shared cloud addresses. CiteFold retries, then tells you that it could not check.
-- Run one copy of the server. Spending limits and sessions are kept in one process.
-
-## Privacy
-
-Without a key, questions stay on the server you use: yours, or the live demo's. With one, the provider you choose receives
-your question and the passages found for it, and the agent may send search terms to arXiv. The hosted browser keeps the provider key in memory and sends it to the backend for provider requests. Your own server also keeps traces of questions and answers in `runs/`.
-[Details and retention settings](docs/GUIDE.md#privacy-and-deployment).
-
-## Contributing
-
-[Open an issue](https://github.com/BSujanK/CiteFold/issues) for a bug or a wrong answer. For a wrong answer, include the question and the
-page where the right answer is. Leave out API keys and anything private.
-
-Run these checks before sending a pull request. Installing dependencies needs network access unless cached. The tests use simulated provider responses. The gold-quote check skips when the evaluation papers are missing.
-
-```bash
-uv run ruff check && uv run ruff format --check && uv run mypy && uv run pytest
+```sh
+npm --prefix web ci
+npm --prefix web run lint
+npm --prefix web test
+npm --prefix web run build
 ```
 
-```bash
-cd web && npm ci && npm test && npm run build
-```
+[Operator guide](docs/GUIDE.md) · [Additional evaluations](evals/README.md) · [PDF reading limitations](docs/PARSING_QA.md)
 
-The web build regenerates `src/rpa/static`. Commit the generated bundle with frontend changes so the Python package works without Node. See the [hosted build guide](deploy/vercel/README.md) for Vercel and the [retrieval benchmark](evals/README.md) for offline evaluation.
-
-## Credits
-
-Made by Nishmitha Vijay, B Sujan Kumar, Apeksha Sanjay Hudali and Anjali.
-
-The papers belong to their authors; [see the list](corpus/papers.yaml). The demo shows
-[MemGPT](https://arxiv.org/abs/2310.08560) by Charles Packer and co-authors, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) with highlights added. Thank you to arXiv for use of its open access
-interoperability.
-
-## License
-
-CiteFold's code is under the [MIT License](LICENSE). That does not cover the papers, or the fonts and libraries in the web page, which
-keep [their own licences](web/public/licenses.txt).
+CiteFold is released under the [MIT License](LICENSE). Research papers retain their original licenses.

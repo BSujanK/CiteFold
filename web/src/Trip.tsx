@@ -87,7 +87,7 @@ export function Trip({ run, name, onStop, onRetry, onCite, onHover, open }: Prop
                   <summary>More matching passages ({result.answer.additional.length})</summary>
                   <ol>
                     {result.answer.additional.map(c => (
-                      <li key={c.evidence_id}>
+                      <li key={c.n}>
                         <Quote c={c} name={name} open={open === c} onCite={onCite} onHover={onHover} />
                       </li>
                     ))}
@@ -115,7 +115,17 @@ function Quote({ c, name, open, onCite, onHover }: { c: Citation; name: (id: str
     </>
   );
   if (!c.page && c.url.startsWith("https://arxiv.org/")) return <a className={look} href={c.url} target="_blank" rel="noopener">{words}</a>;
-  return <button type="button" className={look} data-open={open || undefined} disabled={!c.page} onClick={() => onCite(c)} onPointerEnter={() => onHover(c)} onPointerLeave={() => onHover(null)}>{words}</button>;
+  const context = c.verified ? c.context : undefined;
+  const start = context?.indexOf(c.quote) ?? -1;
+  return <>
+    <button type="button" className={look} data-open={open || undefined} disabled={!c.page} onClick={() => onCite(c)} onPointerEnter={() => onHover(c)} onPointerLeave={() => onHover(null)}>{words}</button>
+    {context && start >= 0 && context !== c.quote && (
+      <details className="source-context">
+        <summary>Read surrounding text</summary>
+        <p>{context.slice(0, start)}<strong>{c.quote}</strong>{context.slice(start + c.quote.length)}</p>
+      </details>
+    )}
+  </>;
 }
 
 export function Line({ step, n, name, live = false }: { step: Step; n: number; name: (id: string) => string; live?: boolean }) {

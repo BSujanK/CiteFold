@@ -176,3 +176,10 @@ def test_a_crashing_tool_costs_one_call_not_the_answer(ask, box, monkeypatch):
 def test_a_failed_repair_keeps_the_first_answer(ask):
     r = ask(ScriptedLLM(say(quote="reaches 99.9% accuracy on everything"), LLMError("overloaded")), mode="rag")
     assert r.answer.status == "unsupported" and "92.5%" in r.answer.text
+
+
+def test_one_verified_paper_does_not_complete_a_comparison(ask):
+    result = ask(ScriptedLLM([FACT], say(), say()), question="Compare MemGPT and Zep on accuracy")
+    assert result.answer.status == "partial"
+    assert "No verified comparison evidence for Zep" in result.answer.text
+    assert result.answer.citations[0].verified

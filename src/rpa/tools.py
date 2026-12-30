@@ -1,5 +1,6 @@
 """The three tools. All are read-only."""
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -10,6 +11,7 @@ from .index import PaperIndex
 from .library import Library, find_section, outline, section_chunks
 from .models import Chunk, PaperMeta, Passage, Source
 from .parsing import ParseError
+from .passages import parse_query
 
 SEARCHES = ("search_index", "search_arxiv")
 
@@ -94,6 +96,11 @@ class ToolSession:
     def __init__(self, box: Toolbox, question: str):
         self.box = box
         self.evidence = Evidence()
+        if re.search(r"\b(?:compar\w*|contrast\w*|versus|vs|differ\w*|similarities)\b", question, re.I):
+            catalog = [(p.paper_id, p.short, p.title) for p in box.papers.values()]
+            keys, _, _ = parse_query(question, catalog)
+            if len(keys) > 1:
+                self.evidence.comparison_sources = {k: box.papers[k].short or k for k in keys}
         self._named = set(find_ids(question))
         self._found: dict[str, PaperMeta] = {}
 

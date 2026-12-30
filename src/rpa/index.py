@@ -2,7 +2,9 @@
 
 import atexit
 import hashlib
+import re
 import warnings
+from itertools import zip_longest
 from typing import Literal
 
 from qdrant_client import QdrantClient, models
@@ -10,6 +12,7 @@ from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedR
 
 from .embed import Embedder, bm25_document, bm25_query
 from .models import Chunk, ParsedPaper
+from .passages import aspects, parse_query
 from .structure import STRUCTURE_VERSION
 
 Mode = Literal["dense", "bm25", "hybrid"]
@@ -25,8 +28,9 @@ class IndexNotReady(RuntimeError):
 class PaperIndex:
     """One collection per (embedding model, chunker version), so vectors from two versions never mix."""
 
-    def __init__(self, client: QdrantClient, embedder: Embedder):
+    def __init__(self, client: QdrantClient, embedder: Embedder, catalog: list[tuple[str, str, str]] | None = None):
         self.client, self.embedder = client, embedder
+        self.catalog = catalog or []
         key = hashlib.sha256(f"{embedder.name}/{STRUCTURE_VERSION}".encode()).hexdigest()[:10]
         self.collection = f"rpa_{key}"
 
@@ -73,6 +77,32 @@ class PaperIndex:
 
     def search(self, query: str, limit: int = 8, mode: Mode = "hybrid") -> list[Chunk]:
         self.require()
+        if mode != "hybrid" or not self.catalog:
+            return self._lookup(query, limit, mode)
+        keys, _, phrases = parse_query(query, self.catalog)
+        if phrases:
+            if keys:
+                return _interleave([self._lookup(query, limit, mode, k) for k in keys[: min(6, limit)]], limit)
+            return self._lookup(query, limit, mode)
+        groups: list[list[Chunk]] = []
+        facets = aspects(query, self.catalog)
+        for scope, topic in facets:
+            for key in scope or [""]:
+                if len(groups) >= min(limit, 6):
+                    break
+                terms = topic.strip() or query
+                cues = research_terms(terms)
+                if not key and not cues and len(facets) == 1:
+                    continue
+                groups.append(self._lookup(f"{terms} {cues}".strip(), limit, mode, key))
+        if len(keys) > 1 and groups:
+            return _interleave(groups, limit)
+        direct = self._lookup(query, limit, mode)
+        if not groups:
+            return direct
+        return _interleave([direct, _interleave(groups, limit)], limit)
+
+    def _lookup(self, query: str, limit: int, mode: Mode, paper_id: str = "") -> list[Chunk]:
         indices, values = bm25_query(query)
         sparse = models.SparseVector(indices=indices, values=values)
         if mode == "bm25":
@@ -83,13 +113,14 @@ class PaperIndex:
             )
         else:
             depth = max(4 * limit, 30)
+            scope = _only(paper_id) if paper_id else None
             hits = self.client.query_points(
                 self.collection,
                 limit=limit,
                 query=models.FusionQuery(fusion=models.Fusion.RRF),
                 prefetch=[
-                    models.Prefetch(query=self.embedder.query(query), using="dense", limit=depth),
-                    models.Prefetch(query=sparse, using="bm25", limit=depth),
+                    models.Prefetch(query=self.embedder.query(query), using="dense", limit=depth, filter=scope),
+                    models.Prefetch(query=sparse, using="bm25", limit=depth, filter=scope),
                 ],
             )
         return [Chunk.model_validate(p.payload) for p in hits.points]
@@ -109,6 +140,51 @@ class PaperIndex:
             else "nothing has been indexed yet"
         )
         raise IndexNotReady(f"{why}; run `rpa ingest`")
+
+
+def _interleave(groups: list[list[Chunk]], limit: int) -> list[Chunk]:
+    """Keep a place for each requested source, without repeating a shared passage."""
+    selected: dict[str, Chunk] = {}
+    for row in zip_longest(*groups):
+        for chunk in row:
+            if chunk is not None:
+                selected.setdefault(chunk.chunk_id, chunk)
+                if len(selected) == limit:
+                    return list(selected.values())
+    return list(selected.values())
+
+
+def research_terms(topic: str) -> str:
+    """Alternate search vocabulary only. Never add these words to evidence."""
+    cues = (
+        (r"\b(?:chance|significant|reliable|uncertainty)\b", "statistical significance confidence interval p-value"),
+        (r"\b(?:randomness|random|sampling settings)\b", "temperature decoding sampling hyperparameters"),
+        (r"\b(?:starting|initially|initializ\w*|at first)\b", "initialization initial state description"),
+        (r"\b(?:how many|number of)\b.*\b(?:fetch|retrieve|return|select)\w*", "top-k retrieval parameter"),
+        (
+            r"\b(?:when|chronolog\w*|time)\b.*\b(?:happened|true|events?|changed)\b",
+            "temporal reasoning timestamps validity",
+        ),
+        (r"\b(?:group\w*|belong together|organize\w*)\b", "clustering similarity assignment"),
+        (r"\b(?:critique|criticize|self.review)\w*", "self reflection feedback ablation"),
+        (r"\b(?:manually|by hand|themselves|human.written)\b", "manual human annotated hand-crafted baseline"),
+        (
+            r"\b(?:connects?|combine\w*|link\w*)\b.*\b(?:facts|documents|sources|passages)\b",
+            "multi-hop reasoning example",
+        ),
+        (r"\b(?:runtime|how fast|how long does)\b", "latency inference time seconds"),
+        (r"\b(?:weakness\w*|drawbacks?|fails?|goes wrong)\b", "limitations failure analysis errors"),
+        (r"\b(?:wearable\w*|smart glasses|on.device|mobile devices?)\b", "wearable devices deployment"),
+        (r"\b(?:counsell?ing|upset|supportive|emotional)\b", "empathy psychological support training"),
+        (r"\b(?:chained|multi.step|multi.hop|indirect|reasoning chain)\b", "multi-hop reasoning nested retrieval"),
+        (
+            r"\b(?:how long|length|size)\b.*\b(?:texts?|documents?|inputs?|contexts?)\b",
+            "context length tokens dataset statistics",
+        ),
+        (r"\b(?:other than|besides|apart from)\b", "additional tasks evaluation experiments"),
+        (r"\b(?:time|when)\b.*\b(?:valid|true|expire\w*)\b", "temporal validity intervals invalidation edges"),
+    )
+    return " ".join(words for pattern, words in cues if re.search(pattern, topic, re.I))
 
 
 def _only(paper_id: str) -> models.Filter:

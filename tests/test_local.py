@@ -70,3 +70,70 @@ def test_local_only_blocks_paid_evaluation(client, tmp_path):
     assistant = client(local_only=True).app.state.assistant
     with pytest.raises(ValueError, match="disabled"):
         run(assistant, [], Run(tmp_path), ["agent"], lambda row: None)
+
+
+def test_two_facts_on_one_page_keep_distinct_citations(client, monkeypatch):
+    from rpa.models import Chunk
+
+    first = "The system stores past observations in a persistent database."
+    second = "A separate controller decides which records to retrieve."
+    chunk = Chunk(
+        chunk_id="p1",
+        paper_id="2310.08560",
+        title="MemGPT",
+        page=2,
+        section="Setup",
+        text=first + " " + "Unrelated details are omitted here. " * 20 + second,
+    )
+    monkeypatch.setattr("rpa.local._sources", lambda *_: [chunk])
+    result = client(local_only=True).post(
+        "/v1/ask", json={"question": 'MemGPT "past observations" and "separate controller"'}
+    )
+    answer = result.json()["answer"]
+    assert answer["status"] == "answered"
+    a, b = answer["citations"]
+    assert a["verified"] and b["verified"] and a["n"] != b["n"]
+    assert first in a["quote"] and second in b["quote"]
+
+
+def test_unanswered_part_is_visible(client):
+    result = client(local_only=True).post("/v1/ask", json={"question": "MemGPT accuracy; Zep xyzzyqwx"})
+    answer = result.json()["answer"]
+    assert answer["status"] == "partial"
+    assert "not found" in answer["text"]
+
+
+def test_comparison_keeps_each_papers_measurements_separate(client, monkeypatch):
+    from rpa.models import Chunk
+
+    def sources(box, paper, exact):
+        speed, correct = ("14", "83") if paper.short == "MemGPT" else ("31", "96")
+        return [
+            Chunk(
+                chunk_id=f"{paper.short}/{n}",
+                paper_id=paper.paper_id,
+                title=paper.title,
+                section="Results",
+                page=n,
+                text=line,
+            )
+            for n, line in enumerate(
+                [
+                    f"Median runtime for each batch was {speed} milliseconds.",
+                    f"The classifier was correct on {correct}% of cases.",
+                ],
+                1,
+            )
+        ]
+
+    monkeypatch.setattr("rpa.local._sources", sources)
+    c = client(local_only=True)
+    monkeypatch.setattr(c.app.state.assistant.box.index, "search", lambda *_: [])
+    result = c.post("/v1/ask", json={"question": "Compare MemGPT and Zep on latency and accuracy."})
+    answer = result.json()["answer"]
+    assert answer["status"] == "answered"
+    cites = answer["citations"]
+    assert len(cites) == 4 and all(c["verified"] for c in cites)
+    assert {(c["paper_id"], c["page"]) for c in cites} == {
+        (key, page) for key in ("2310.08560", "2501.13956") for page in (1, 2)
+    }

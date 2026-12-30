@@ -36,3 +36,15 @@ def test_secondary_method_inside_topic_list():
     parts = aspects("In Atlas, explain cost, Beacon, timing, errors.", CATALOG)
     assert parts[0][0] == ["a"]
     assert "Beacon" in parts[0][1]
+
+
+def test_named_comparison_covers_each_dimension_for_both_subjects():
+    assert aspects("Compare Atlas and Beacon on accuracy, recall, and inference cost.", CATALOG) == [
+        (["a", "b"], "accuracy"),
+        (["a", "b"], "recall"),
+        (["a", "b"], "inference cost"),
+    ]
+    assert aspects("Compare Atlas on accuracy with Beacon on latency", CATALOG) != [
+        (["a", "b"], "accuracy"),
+        (["a", "b"], "latency"),
+    ]

@@ -12,7 +12,7 @@ export interface Step {
   output: { passages?: Hit[]; message?: string; verdict?: string; reason?: string; route?: string; verified?: number; citations?: number; tool_calls?: { name: string }[] };
 }
 export interface Citation {
-  n: number; evidence_id: string; focus?: string; quote: string; verified: boolean; warning: string;
+  n: number; evidence_id: string; focus?: string; context?: string; quote: string; verified: boolean; warning: string;
   paper_id: string; title: string; section: string; page: number; url: string;
 }
 export interface Result {

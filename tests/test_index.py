@@ -118,3 +118,12 @@ def test_shorter_replacement_removes_only_stale_chunks(index):
     index.add(MEMGPT.model_copy(update={"chunks": remaining}))
     assert index.count(MEMGPT.meta.paper_id) == 1
     assert index.count(ZEP.meta.paper_id) == other > 0
+
+
+def test_hybrid_reserves_space_for_each_named_paper(index):
+    index.catalog = [(p.meta.paper_id, p.meta.short, p.meta.title) for p in (MEMGPT, ZEP)]
+    hits = index.search("Compare MemGPT and Zep on memory retrieval", 2)
+    assert len(hits) == 2
+    assert {c.paper_id for c in hits} == {MEMGPT.meta.paper_id, ZEP.meta.paper_id}
+    scoped = index.search('Zep "temporal knowledge graph"')
+    assert {c.paper_id for c in scoped} == {ZEP.meta.paper_id}

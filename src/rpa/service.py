@@ -38,7 +38,12 @@ def open_index(settings: Settings) -> PaperIndex:
         settings.qdrant_api_key,
         str(settings.data_dir / ("qdrant-plain-v2" if settings.plain_pdf else "qdrant")),
     )
-    index = PaperIndex(client, FastEmbedder(settings.embed_model, settings.data_dir / "models"))
+    catalog = (
+        [(p.paper_id, p.short, p.title) for p in load_manifest(settings.corpus_file)]
+        if settings.corpus_file.is_file()
+        else []
+    )
+    index = PaperIndex(client, FastEmbedder(settings.embed_model, settings.data_dir / "models"), catalog)
     if settings.plain_pdf:
         index.collection += "_plain_v2"
     return index

@@ -164,3 +164,10 @@ def test_quote_from_a_damaged_table_row_cannot_carry_an_answer(quote, status, wa
     answer, _ = check(reply(cites=[(1, "E1", quote)]), evidence)
     assert (answer.status, bool(answer.citations[0].warning)) == (status, warned)
     assert 'warning="some rows damaged"' in render(list(evidence.passages.values()))
+
+
+def test_authentic_quote_cannot_validate_a_different_measurement(evidence):
+    answer, problems = check(reply(answer="Accuracy reached 99.9% [1]."), evidence)
+    assert answer.status == "partial" and answer.citations[0].verified
+    assert answer.citations[0].context == SOURCE
+    assert "99.9%" in problems[0] and "99.9%" not in answer.text

@@ -86,6 +86,7 @@ class Citation(BaseModel):
     n: int
     evidence_id: str
     quote: str
+    context: str = ""  # surrounding source text, never used to verify a claim
     verified: bool = False  # the quote is in the passage word for word
     warning: str = ""  # why a verified quote may still mislead
     paper_id: str = ""

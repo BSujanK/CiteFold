@@ -97,6 +97,16 @@ def aspects(question: str, catalog: list[tuple[str, str, str]]) -> list[tuple[li
     keys, rest, phrases = parse_query(question, catalog)
     if phrases:
         return [(keys, rest)]
+    # A shared list of dimensions applies to every subject. Only split explicit
+    # lists after the subjects so method names and coordinated verbs stay intact.
+    if len(keys) > 1:
+        shared = re.search(r"\b(?:on|in terms of|with respect to|across|regarding)\s+(.+)", question, re.I)
+        if shared and not parse_query(shared[1], catalog)[0] and not re.search(r"[?;]\s+\w", shared[1]):
+            items = re.split(r",\s*(?:and\s+)?|\s+and\s+", shared[1].rstrip("?. "), flags=re.I)
+            if 2 <= len(items) <= 4 and all(
+                0 < len(item.split()) <= 6 and set(re.findall(r"[a-z0-9]+", item.lower())) - STOP for item in items
+            ):
+                return [(keys, item.strip()) for item in items]
     pieces = re.split(
         r"\s*(?:;|\?\s+|\.\s+(?=(?:how|what|when|where|why|which|compare|explain)\b)|"
         r"\bwhereas\b|\bversus\b|\bvs\.?\s+|\bcompared (?:with|to)\b|"

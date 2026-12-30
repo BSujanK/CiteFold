@@ -7,6 +7,7 @@ from typing import Any
 
 from . import tables
 from .models import Answer, Chunk, Citation, Passage, Source
+from .support import MARKER, misplaced_values, unsupported_values
 
 ANSWER_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -45,13 +46,13 @@ ANSWER_SCHEMA: dict[str, Any] = {
 }
 
 MIN_QUOTE = 12  # characters after normalising; anything shorter matches by accident
-_MARKER = re.compile(r"\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]")
 
 
 class Evidence:
     """Every passage shown to the model in one run, under the short ID it cites."""
 
     def __init__(self) -> None:
+        self.comparison_sources: dict[str, str] = {}
         self.passages: dict[str, Passage] = {}
         self._by_chunk: dict[str, Passage] = {}
 
@@ -81,7 +82,7 @@ def _attr(text: str) -> str:
     return text.replace('"', "'").replace("<", "‹").replace(">", "›")
 
 
-def check(raw: str, evidence: Evidence) -> tuple[Answer, list[str]]:
+def check(raw: str, evidence: Evidence, *, extractive: bool = False) -> tuple[Answer, list[str]]:
     """Parses the model's answer and verifies it. Returns the answer and what is wrong with it.
 
     The status can only be lowered here: nothing is "answered" without a quote found in its source, and one
@@ -98,7 +99,7 @@ def check(raw: str, evidence: Evidence) -> tuple[Answer, list[str]]:
     except (ValueError, KeyError, TypeError) as e:
         return Answer(status="unsupported", text=raw), [f"the reply did not follow the answer format ({e})"]
 
-    markers = {int(n) for group in _MARKER.findall(text) for n in re.split(r"\s*,\s*", group)}
+    markers = {int(n) for group in MARKER.findall(text) for n in re.split(r"\s*,\s*", group)}
     if len({c.n for c in cited}) != len(cited):
         return Answer(status="unsupported", text=text), ["citation numbers must be unique"]
     cited = [c for c in cited if c.n in markers]
@@ -119,6 +120,9 @@ def check(raw: str, evidence: Evidence) -> tuple[Answer, list[str]]:
         c.paper_id, c.title, c.section, c.page = chunk.paper_id, chunk.title, chunk.section, chunk.page
         c.url = f"https://arxiv.org/abs/{chunk.paper_id}"
         c.verified = quote_in(c.quote, chunk.text)
+        if c.verified and c.page and c.quote in chunk.text and c.quote != chunk.text:
+            # Preserve the source window separately. Validation still uses the short quote.
+            c.context = chunk.text
         if not c.verified:
             problems.append(f"[{c.n}] the quote is not in {c.evidence_id} word for word: {c.quote[:120]!r}")
         elif chunk.kind == "table":
@@ -132,7 +136,30 @@ def check(raw: str, evidence: Evidence) -> tuple[Answer, list[str]]:
                 )
 
     if status != "not_found":
-        if not any(c.verified for c in cited):
+        verified = {c.paper_id for c in cited if c.verified}
+        missing = [label for key, label in evidence.comparison_sources.items() if key not in verified]
+        if verified and missing:
+            notice = "No verified comparison evidence for " + ", ".join(missing) + "."
+            problems.append(notice + " Cite a relevant passage if available, otherwise state the gap.")
+        if not extractive and verified:
+            issues = unsupported_values(text, {c.n: c.quote for c in cited if c.verified})
+            if evidence.comparison_sources:
+                issues.extend(
+                    misplaced_values(
+                        text,
+                        {
+                            c.n: (evidence.comparison_sources[c.paper_id], c.quote)
+                            for c in cited
+                            if c.verified and c.paper_id in evidence.comparison_sources
+                        },
+                    )
+                )
+            if issues:
+                problems.extend(issues)
+                text = "A reported value could not be verified. Check the cited passages below."
+        if verified and missing:
+            text = notice + "\n\n" + text
+        if not verified:
             status = "unsupported"
             problems = problems or ["the answer has no citations"]
         elif problems:

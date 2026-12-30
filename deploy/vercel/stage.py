@@ -37,7 +37,7 @@ shutil.copyfile(Path(__file__).with_name("ranking.py"), base / "ranking.py")
 
 (base / "sources").mkdir(exist_ok=True)
 (base / "sources/__init__.py").touch()
-for module in ("arxiv.py", "models.py"):
+for module in ("arxiv.py", "models.py", "support.py"):
     shutil.copyfile(Path("src/rpa") / module, base / "sources" / module)
 
 shutil.copyfile(Path(__file__).with_name("dense.py"), base / "dense.py")

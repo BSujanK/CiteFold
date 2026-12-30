@@ -6,13 +6,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path.cwd()))
-from api.index import app, httpx
+from api.index import app, bind_quotes, citations, httpx, papers
 from fastapi.testclient import TestClient
 from frontend import check_hosted
 
 check_hosted(Path("public"))
 
 client = TestClient(app)
+assert not citations([(0, papers[0], 1, "An invented sentence for the staging test.")])
 
 
 def check_short_context():
@@ -82,11 +83,11 @@ with patch.object(httpx, "post", lambda *_, **__: refused):
     assert "rate limit" in json.loads(res.text.split("event: error\ndata: ")[1])["detail"]
     print("provider error passed")
 
-for reply in ("Missing source", "Invalid source [999]"):
+for reply in ("Missing source", "Invalid source [999]", "Accuracy reached 999.987% [1]."):
     with patch("api.index.remote", return_value=(reply, 12, 4)) as model:
         res = client.post("/v1/ask/stream", headers=headers, json={"question": q})
         answer = json.loads(res.text.split("event: result\ndata: ")[1])["answer"]
-        assert answer["status"] == "answered" and reply not in answer["text"]
+        assert answer["status"] == "partial" and reply not in answer["text"]
         assert "Passages from the papers [1]" in answer["text"]
         assert model.call_count == 2
         assert answer["citations"][0]["page"] == 6
@@ -278,3 +279,13 @@ if (Path("data") / "rerank.onnx").is_file():
     assert len({focus for _, focus in selected}) == 2
     assert all(focus in row[3] and len(focus) <= 310 for row, focus in selected)
     print("Dependent sentence and overlap checks passed")
+
+# Provider-selected spans can refine focus but cannot change the source or its number.
+sentence = "The second method achieved 74% accuracy."
+windows = [dict(n=1, quote="Earlier results. " + sentence, focus="Earlier results."), dict(n=2, quote="Unrelated.")]
+body, selected = bind_quotes("Accuracy was 74% [1].\nEVIDENCE [1] " + sentence, windows)
+assert body == "Accuracy was 74% [1]." and selected[0]["focus"] == sentence
+assert windows[0]["focus"] == "Earlier results."
+assert not bind_quotes("Claim [2].\nEVIDENCE [2] " + sentence, windows)[0]
+assert not bind_quotes("Claim [1].\nEVIDENCE [1] " + sentence.replace("74%", "95%"), windows)[0]
+print("Bound citation spans passed")

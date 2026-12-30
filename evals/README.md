@@ -1,5 +1,7 @@
 # Reproduce the retrieval checks
 
+For the [README results](../README.md#reproduce-the-results), run `uv run python evals/displayed.py` after local ingestion or `uv run python evals/hosted_evidence.py` after staging. Both run from the repository root without an API key.
+
 For the 30-question evaluation, see the [operator guide](../docs/GUIDE.md#evaluation). The following checks exercise the [staged hosted reader](../deploy/vercel/README.md) from the repository root. They require no provider key.
 
 ## Library checks
